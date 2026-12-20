@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { Page, Header, Tape, Sticky, BloodDrop, StarMark, Chip, Sticker, RatingFlower, RatingPeach, RatingIcon } from '../components/JournalShared'
-import { supabase } from '../lib/supabase'
+import { supabase, releaseMedal } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { strHue, ficEnding, parseIntField, ENDING_LABEL, ENDING_COLOR, MEDAL_ICON } from '../lib/utils'
+import { strHue, ficEnding, parseIntField, ENDING_LABEL, ENDING_COLOR, MEDAL_ICON, formatDate } from '../lib/utils'
 import TagInput from '../components/TagInput'
 import ListSelect from '../components/ListSelect'
 import ImageUpload from '../components/ImageUpload'
@@ -130,7 +130,9 @@ export default function DetailPage() {
 
   async function saveEdit() {
     setEditStatus('saving')
-    const { data, error } = await supabase.from('fanfictions').update(buildPayload(editFic)).eq('id', id).select().single()
+    const payload = buildPayload(editFic)
+    try { await releaseMedal(payload.medal, id) } catch (e) { setEditStatus('error'); console.error(e); return }
+    const { data, error } = await supabase.from('fanfictions').update(payload).eq('id', id).select().single()
     if (!error) {
       setFic(data)
       setShowEdit(false)
@@ -438,6 +440,11 @@ export default function DetailPage() {
                   <div style={{ fontFamily: 'var(--f-hand)', fontSize: 18, color: 'var(--ink)', lineHeight: 1.6, marginTop: 8 }}>
                     "{fic.my_review}"
                   </div>
+                  {fic.created_at && (
+                    <div className="mono" style={{ fontSize: 9, letterSpacing: '.18em', color: 'var(--ink-mute)', marginTop: 14, textAlign: 'right' }}>
+                      écrite le {formatDate(fic.created_at)}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

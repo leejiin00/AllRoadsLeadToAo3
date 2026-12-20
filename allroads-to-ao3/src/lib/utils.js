@@ -21,3 +21,8 @@ export const ENDING_LABEL = { happy: 'happy end ✿', bad: 'bad end', open: 'ope
 export const ENDING_COLOR = { happy: 'var(--lime-d)', bad: 'var(--primrose)', open: 'var(--ink-mute)' }
 export const MEDAL_ICON   = { gold: '🥇', silver: '🥈', bronze: '🥉' }
 export const ROLE_LABEL   = { top: '▲ top', bottom: '▼ bottom', switch: '⇅ switch' }
+
+export function formatDate(iso) {
+  if (!iso) return null
+  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+}

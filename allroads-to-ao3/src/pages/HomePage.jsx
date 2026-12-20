@@ -55,18 +55,19 @@ export default function HomePage() {
         { data: wordsData },
         { data: lastFicData },
         { data: bmData, count: bmCount },
-        { data: topRatedData },
+        { data: medalData },
       ] = await Promise.all([
         supabase.from('fanfictions').select('*', { count: 'exact', head: true }),
         supabase.from('fanfictions').select('universe_name'),
         supabase.from('fanfictions').select('word_count').gte('created_at', monthStart),
         supabase.from('fanfictions').select('id,work_name,universe_name,image_url,ship_name,medal').order('created_at', { ascending: false }).limit(3),
         supabase.from('bookmarks').select('id,title,url,image,tag', { count: 'exact' }).order('created_at', { ascending: false }).limit(3),
-        supabase.from('fanfictions').select('id,work_name,universe_name,image_url,rating').not('rating', 'is', null).order('rating', { ascending: false }).limit(3),
+        supabase.from('fanfictions').select('id,work_name,universe_name,image_url,rating,medal').in('medal', ['gold', 'silver', 'bronze']),
       ])
 
       setToReadList(bmData ?? [])
-      setPodiumFics(topRatedData ?? [])
+      const byMedal = Object.fromEntries((medalData ?? []).map(f => [f.medal, f]))
+      setPodiumFics([byMedal.gold, byMedal.silver, byMedal.bronze])
       setStats(s => ({ ...s, bookmarked: bmCount ?? 0 }))
 
       setRecentFics(lastFicData ?? [])
@@ -170,11 +171,11 @@ export default function HomePage() {
             <Link to="/gallery" className="btn-stamp btn-stamp--ghost">ajouter une fic +</Link>
           </div>
 
-          {/* Podium — top 3 par note */}
-          {podiumFics.length > 0 && (
+          {/* Podium — attribué manuellement via les médailles */}
+          {podiumFics.some(Boolean) && (
             <>
               <WaveDivider width={510} style={{ marginTop: 22, marginBottom: 14, opacity: .7 }} />
-              <div className="mono" style={{ fontSize: 9, letterSpacing: '.22em', color: 'var(--ink-mute)', marginBottom: 14 }}>PODIUM · TOP NOTÉES</div>
+              <div className="mono" style={{ fontSize: 9, letterSpacing: '.22em', color: 'var(--ink-mute)', marginBottom: 14 }}>PODIUM · MES MÉDAILLES</div>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, maxWidth: 510 }}>
                 {[podiumFics[1], podiumFics[0], podiumFics[2]].map((fic, i) => {
                   const medal   = ['🥈', '🥇', '🥉'][i]
@@ -193,9 +194,11 @@ export default function HomePage() {
                           </div>
                         </div>
                       </div>
-                      <div className="mono" style={{ fontSize: 8, letterSpacing: '.1em', color: 'var(--ink-mute)', marginTop: 3 }}>
-                        {fic.rating}/10
-                      </div>
+                      {fic.rating != null && (
+                        <div className="mono" style={{ fontSize: 8, letterSpacing: '.1em', color: 'var(--ink-mute)', marginTop: 3 }}>
+                          {fic.rating}/10
+                        </div>
+                      )}
                     </Link>
                   )
                 })}

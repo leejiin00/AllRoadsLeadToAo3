@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Page, Header, Sticky, Tape } from '../components/JournalShared'
-import { supabase } from '../lib/supabase'
+import { supabase, releaseMedal } from '../lib/supabase'
 import { parseIntField, ficEnding, ENDING_LABEL, ENDING_COLOR } from '../lib/utils'
 import TagInput from '../components/TagInput'
 import ListSelect from '../components/ListSelect'
@@ -290,7 +290,9 @@ export default function AdminPage() {
 
   async function saveEdit() {
     setEditStatus('saving')
-    const { error } = await supabase.from('fanfictions').update(buildPayload(editFic)).eq('id', editId)
+    const payload = buildPayload(editFic)
+    try { await releaseMedal(payload.medal, editId) } catch (e) { setEditStatus('error'); console.error(e); return }
+    const { error } = await supabase.from('fanfictions').update(payload).eq('id', editId)
     if (!error) {
       setEditId(null)
       await refreshFics()

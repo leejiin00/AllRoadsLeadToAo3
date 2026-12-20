@@ -26,3 +26,12 @@ export async function adminApi(action, payload = null, id = null) {
   if (!res.ok) throw new Error(json.error ?? 'Erreur serveur')
   return json
 }
+
+// Une médaille = une seule fic : on la retire à celle qui l'avait avant
+export async function releaseMedal(medal, exceptId = null) {
+  if (!medal) return
+  let q = supabase.from('fanfictions').update({ medal: null }).eq('medal', medal)
+  if (exceptId) q = q.neq('id', exceptId)
+  const { error } = await q
+  if (error) throw error
+}

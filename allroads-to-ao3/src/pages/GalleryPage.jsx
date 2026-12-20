@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Page, Header, Tape, BloodDrop, StarMark, FloralCluster, Doodle, Sticker, RatingIcon, RatingFlower, RatingPeach } from '../components/JournalShared'
-import { supabase } from '../lib/supabase'
+import { supabase, releaseMedal } from '../lib/supabase'
 import TagInput from '../components/TagInput'
 import ListSelect from '../components/ListSelect'
 import ImageUpload from '../components/ImageUpload'
@@ -614,9 +614,10 @@ export default function GalleryPage() {
     if (!newFic.work_name.trim()) return
     setAddStatus('saving')
     const payload = { ...buildPayload(newFic) }
+    try { await releaseMedal(payload.medal) } catch (e) { setAddStatus('error'); console.error(e); return }
     const { data, error } = await supabase.from('fanfictions').insert(payload).select().single()
     if (error) { setAddStatus('error'); console.error(error); return }
-    setFics(prev => [data, ...prev])
+    setFics(prev => [data, ...prev.map(f => payload.medal && f.medal === payload.medal ? { ...f, medal: null } : f)])
     setAddStatus('saved')
     setTimeout(() => {
       setNewFic(EMPTY_FIC)
@@ -772,9 +773,11 @@ export default function GalleryPage() {
 
   async function saveEdit() {
     setEditStatus('saving')
-    const { data, error } = await supabase.from('fanfictions').update(buildPayload(editFic)).eq('id', editId).select().single()
+    const payload = buildPayload(editFic)
+    try { await releaseMedal(payload.medal, editId) } catch (e) { setEditStatus('error'); console.error(e); return }
+    const { data, error } = await supabase.from('fanfictions').update(payload).eq('id', editId).select().single()
     if (!error) {
-      setFics(prev => prev.map(f => f.id === editId ? data : f))
+      setFics(prev => prev.map(f => f.id === editId ? data : (payload.medal && f.medal === payload.medal ? { ...f, medal: null } : f)))
       setEditId(null)
     }
     setEditStatus(error ? 'error' : 'saved')
